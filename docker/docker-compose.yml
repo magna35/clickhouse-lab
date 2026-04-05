@@ -1,0 +1,110 @@
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=zookeeper:2888:3888;2181
+      ZOO_4LW_COMMANDS_WHITELIST: "ruok,stat,mntr,srvr"
+    networks:
+      - ch-net
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 | grep imok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  clickhouse-01:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: clickhouse-01
+    hostname: clickhouse-01
+    ports:
+      - "8123:8123"
+      - "9100:9000"
+    volumes:
+      - ./config/clickhouse-01:/etc/clickhouse-server/config.d
+      - ./config/users.xml:/etc/clickhouse-server/users.d/users.xml
+      - ch01-data:/var/lib/clickhouse
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    networks:
+      - ch-net
+
+  clickhouse-02:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: clickhouse-02
+    hostname: clickhouse-02
+    ports:
+      - "8124:8123"
+      - "9101:9000"
+    volumes:
+      - ./config/clickhouse-02:/etc/clickhouse-server/config.d
+      - ./config/users.xml:/etc/clickhouse-server/users.d/users.xml
+      - ch02-data:/var/lib/clickhouse
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    networks:
+      - ch-net
+
+  clickhouse-03:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: clickhouse-03
+    hostname: clickhouse-03
+    ports:
+      - "8125:8123"
+      - "9102:9000"
+    volumes:
+      - ./config/clickhouse-03:/etc/clickhouse-server/config.d
+      - ./config/users.xml:/etc/clickhouse-server/users.d/users.xml
+      - ch03-data:/var/lib/clickhouse
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    networks:
+      - ch-net
+
+  # Part 5 Bonus: Prometheus + Grafana monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - ch-net
+    depends_on:
+      - clickhouse-01
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana-data:/var/lib/grafana
+    networks:
+      - ch-net
+    depends_on:
+      - prometheus
+
+volumes:
+  ch01-data:
+  ch02-data:
+  ch03-data:
+  grafana-data:
+
+networks:
+  ch-net:
+    driver: bridge

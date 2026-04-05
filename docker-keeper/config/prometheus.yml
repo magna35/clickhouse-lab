@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'clickhouse'
+    static_configs:
+      - targets:
+          - 'clickhouse-01:9363'
+          - 'clickhouse-02:9363'
+          - 'clickhouse-03:9363'
+        labels:
+          cluster: 'ch_cluster'
