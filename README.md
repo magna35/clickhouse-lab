@@ -10,7 +10,7 @@ Both Docker setups were fully tested end-to-end with logs captured for each part
 docker/                  -- ZooKeeper-based 3-node cluster
 docker-keeper/           -- Keeper + Kafka + Prometheus/Grafana setup
 queries/                 -- SQL files for the performance analysis
-scripts/                 -- shared Python ingestion script
+scripts/                 -- Python ingestion script
 ```
 
 ## Setup 1: Docker + ZooKeeper
